@@ -223,6 +223,12 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
 .rc.e{background:rgba(139,108,240,.16);border-color:rgba(139,108,240,.55)}
 .hevt{background:rgba(139,108,240,.07);border:1px solid rgba(139,108,240,.35);border-radius:12px;padding:2px 10px 4px;margin-top:8px}
 .hevt .hsec{color:#8b6cf0}.hsum .v{background:rgba(139,108,240,.14);border-color:rgba(139,108,240,.45)}
+.cs{display:flex;gap:6px;margin-bottom:8px}.cs button{border:1.5px solid var(--line);background:var(--tile);color:var(--ink);border-radius:12px;cursor:pointer;font-size:14px}
+.cs .csn{flex:1;min-width:0;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.cs .csn small{color:var(--mut);font-size:12px;font-weight:600}
+.cs.sel .csn{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;border-color:transparent}.cs.sel .csn small{color:rgba(255,255,255,.85)}
+.cs button:not(.csn){width:42px;flex:none}.cs button[data-a=del]:hover{background:#e5484d;color:#fff;border-color:#e5484d}
+.pkn{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--tile);color:var(--ink);font-size:16px;margin-bottom:8px;outline:none}.pkn:focus{border-color:var(--b2)}
+.pk .chkr{margin:0 2px 8px;font-size:14px}
 #badd2{flex:1;padding:9px;font-size:13px}.foot div+div{margin-top:8px}#run{padding-bottom:48px}
 .mod>div.pk{max-width:460px;max-height:86vh;display:flex;flex-direction:column}
 .pkf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;flex:none;scrollbar-width:thin}
@@ -323,6 +329,7 @@ const ROOMS={"-1":["S02","Webclass"],2:[202,204,205],3:[301,302,303,304,305,307,
 // Laboratórios e espaços extras (entram em "Prédio todo + labs" ou via "Adicionar sala")
 const LABS={12:["Clínica Odonto"],11:["NPJ","Clínica Nutrição","Multi. Alimentos","Enfermagem","Arquitetura","Desenho e Expressão"],10:["LAP","NEAP","Radiologia","Práticas Odonto"],9:["Med. Veterinária","NUCOM"],8:["Multidisciplinar","Conforto Ambiental","Fisioterapia"],2:["Multidisciplinar","Anatomia Humana","Química","Téc. Saúde","Téc. TI","Reagentes"],1:["Biblioteca","Área de Convivência"]};
 const FLS=[12,11,10,9,8,7,6,5,4,3,2,1,-1],LOW=[6,5,4,3,2,-1];
+const escN=r=>r.escopo==="custom"?(r.escn||"Personalizada"):ESC[r.escopo];
 const ESC={todo:"Prédio todo",completo:"Prédio todo + labs",baixo:"6º andar para baixo"};
 function catalog(f){return [...(ROOMS[f]||[]).map(r=>({g:"Salas",l:String(r),id:f+":s"+r})),...(LABS[f]||[]).map(n=>({g:"Salas",h:"Laboratórios e outros",l:n,id:f+":L"+n}))]}
 function findItem(id){const f=+String(id).split(":")[0];return {f,i:catalog(f).find(x=>x.id===id)}}
@@ -339,7 +346,7 @@ function tone(seq){
   try{navigator.vibrate&&navigator.vibrate(seq===AL?[200,100,200,100,300]:[60])}catch(e){}
 }
 const both=()=>cfg.acao==="ambos";
-const mx=i=>both()&&i.g==="Salas"&&!i.e?2:1;
+const mx=i=>both()&&i.g==="Salas"&&!i.e?(done[i.id]?2:0):1;
 const vl=i=>both()&&i.g==="Salas"&&!i.e?(done[i.id]||0):(done[i.id]?1:0);
 let cfg={},done={},floors=[],open=new Set();
 
@@ -360,8 +367,9 @@ function confetti(el,n){
 }
 function buildCfg(){
   $("cfg").innerHTML=GROUPS.map(g=>`<div class="grp"><h3>${g.t}</h3><div class="opts">${g.o.map(o=>`<button class="opt ${cfg[g.k]===o[0]?"sel":""}" data-k="${g.k}" data-v="${o[0]}"><span class="ic">${o[2]}</span>${o[1]}</button>`).join("")}</div></div>`).join("");
-  $("cfg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));$("start").disabled=!GROUPS.every(g=>cfg[g.k]);try{navigator.vibrate(8)}catch(e){}});
+  $("cfg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));if(b.dataset.k==="escopo"){cfg.custId=null;cfg.cust=null;renderEsc()}$("start").disabled=!GROUPS.every(g=>cfg[g.k]);try{navigator.vibrate(8)}catch(e){}});
   $("start").disabled=!GROUPS.every(g=>cfg[g.k]);
+  renderEsc();
   const ad=cfg.add||[],ex=document.createElement("div");ex.className="grp";
   ex.innerHTML=`<h3>Salas extras (opcional)</h3><p>Pediram para fechar algum lab ou sala fora da rotina? Inclua aqui.</p><div class="chips">${ad.map(id=>{const {f,i}=findItem(id);return i?`<span class="chip">${esc(i.l)} <small>${fsh(f)}</small><button data-rm="${esc(id)}" aria-label="Remover">✕</button></span>`:""}).join("")}</div><button class="addb" id="badd">➕ Adicionar sala</button>`;
   $("cfg").appendChild(ex);
@@ -373,9 +381,24 @@ function buildCfg(){
   ex.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="badd")pickRooms();else if(b.dataset.rm){cfg.add=ad.filter(x=>x!==b.dataset.rm);buildCfg()}};
 }
 
+function useEsc(s){cfg.escopo="custom";cfg.custId=s.id;cfg.custN=s.n;cfg.cust=s.r;cfg.cj=s.j?1:0;buildCfg()}
+function ago(t){if(!t)return"";const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?"usada hoje":d==1?"usada ontem":"usada em "+new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}
+function renderEsc(){
+  let el=$("escp");if(el)el.remove();
+  const a=getESC().sort((x,y)=>(y.l||0)-(x.l||0));
+  el=document.createElement("div");el.className="grp";el.id="escp";
+  el.innerHTML=`<h3>📌 Minhas abrangências</h3>${a.length?a.map(x=>{const nl=x.r.filter(id=>id.includes(":L")).length,ns=x.r.length-nl;return `<div class="cs ${cfg.custId===x.id?"sel":""}" data-id="${esc(x.id)}"><button class="csn" data-a="use"><b>${esc(x.n)}</b><small>${ns} sala${ns==1?"":"s"}${nl?" · "+nl+" lab"+(nl==1?"":"s"):""}${x.j?"":" · sem luz/janelas"}${x.l?" · "+ago(x.l):""}</small></button><button data-a="ed" aria-label="Editar">✎</button><button data-a="del" aria-label="Apagar">✕</button></div>`}).join(""):"<p>Nenhuma ainda. Crie uma para repetir quando precisar (ex.: dias em que você fica sozinho).</p>"}<button class="addb" id="bcs">➕ Criar abrangência</button>`;
+  $("cfg").querySelector('[data-k="escopo"]').closest(".grp").after(el);
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="bcs"){pickRooms("cust");return}
+    const s=getESC().find(x=>x.id===b.closest(".cs").dataset.id);if(!s)return;
+    if(b.dataset.a==="use")useEsc(s);
+    if(b.dataset.a==="ed")pickRooms("cust",s);
+    if(b.dataset.a==="del")modal("Apagar abrangência?",`Apagar <b>${esc(s.n)}</b>? Isso não pode ser desfeito.`,"Apagar",()=>{setESC(getESC().filter(x=>x.id!==s.id));if(cfg.custId===s.id){cfg.escopo=null;cfg.custId=null;cfg.cust=null}buildCfg()})};
+}
 function itemsFor(f){
   const out=[];
-  catalog(f).filter(i=>!i.h||cfg.escopo==="completo").forEach(i=>out.push(i));
+  catalog(f).filter(i=>cfg.escopo==="custom"?(cfg.cust||[]).includes(i.id):!i.h||cfg.escopo==="completo").forEach(i=>out.push(i));
+  if(cfg.escopo==="custom"&&!cfg.cj)return out;
   if(f>=2&&f<=10)out.push({g:"Janelas",l:"Janelas frontais",id:f+":jan"});
   if(f==11)out.push({g:"Janelas",l:"Janela frontal",id:f+":jan"});
   if(f==1)out.push({g:"Janelas",l:"Janelas do prédio",id:f+":jan"});
@@ -391,7 +414,7 @@ function start(){
   show("run");$("top").classList.add("min");fit();upd();saveSoon();
 }
 function build(){
-  const list=cfg.escopo==="baixo"?LOW:FLS;
+  const cs=cfg.escopo==="custom"?cfg.cust||[]:null,list=cs?FLS.filter(f=>cs.some(id=>id.split(":")[0]==f)):cfg.escopo==="baixo"?LOW:FLS;
   floors=list.map(f=>({f,items:itemsFor(f)}));
   (cfg.add||[]).forEach(id=>{const {f,i}=findItem(id);if(!i)return;let fl=floors.find(x=>x.f===f);if(!fl){fl={f,items:[]};floors.push(fl)}
     if(!fl.items.some(x=>x.id===id))fl.items.splice(fl.items.filter(x=>x.g==="Salas").length,0,{...i,x:1})});
@@ -400,7 +423,7 @@ function build(){
   floors=floors.filter(x=>x.items.length).sort((a,b)=>FLS.indexOf(a.f)-FLS.indexOf(b.f));
   const verb={abrir:"Abertura",fechar:"Fechamento",ambos:"Abertura e fechamento"}[cfg.acao];
   $("ttl").textContent=verb+" · "+cfg.periodo;
-  $("tags").innerHTML=[ESC[cfg.escopo]||"",...((cfg.add||[]).length?["➕ "+cfg.add.length+" extra"+(cfg.add.length>1?"s":"")]:[]),...((cfg.evt||[]).length?["🎪 "+cfg.evt.length+" abertas p/ evento"]:[]),cfg.banh==="sim"?"Com janelas de banheiro":"Sem janelas de banheiro",...(both()?["🟢 aberta · 🔴 trancada"]:[]),"🧹 segure a sala = arrumada"].map(t=>`<span>${t}</span>`).join("");
+  $("tags").innerHTML=[cfg.escopo==="custom"?"📌 "+(cfg.custN||"Personalizada"):ESC[cfg.escopo]||"",...((cfg.add||[]).length?["➕ "+cfg.add.length+" extra"+(cfg.add.length>1?"s":"")]:[]),...((cfg.evt||[]).length?["🎪 "+cfg.evt.length+" abertas p/ evento"]:[]),cfg.banh==="sim"?"Com janelas de banheiro":"Sem janelas de banheiro",...(both()?["🟢 aberta · 🔴 trancada · ⚪ não aberta não conta"]:[]),"🧹 segure a sala = arrumada"].map(t=>`<span>${t}</span>`).join("");
   $("floors").innerHTML=floors.map(({f,items})=>{
     const gk=i=>i.h||i.g,gs=[...new Set(items.map(gk))];
     return `<div class="fl ${open.has(f)?"open":""}" data-f="${f}"><div class="fh"><b>${fname(f)}</b><div class="bar"><i></i></div><em></em><span class="chev">›</span></div><div class="fb">${gs.map(g=>{
@@ -427,28 +450,36 @@ function addRooms(ids){
   toast(ids.length>1?ids.length+" itens adicionados ✓":"Adicionado ✓");
   const {f}=findItem(ids[0]);goRoom(ids[0],f);
 }
-function pickRooms(mode){
-  const ev=mode==="evt",run=!ev&&!$("run").classList.contains("hidden"),have=new Set(ev?[]:cfg.add||[]);
+function pickRooms(mode,edit){
+  const ev=mode==="evt",cu=mode==="cust",run=!ev&&!cu&&!$("run").classList.contains("hidden"),have=new Set(ev||cu?[]:cfg.add||[]);
   if(run)floors.forEach(x=>x.items.forEach(i=>have.add(i.id)));
-  else if(cfg.escopo&&!ev)(cfg.escopo==="baixo"?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h||cfg.escopo==="completo")have.add(i.id)}));
-  const fls=FLS.filter(f=>catalog(f).length),sel=new Set(ev?cfg.evt||[]:[]);
-  let cur=ev?6:fls.find(f=>catalog(f).some(i=>!have.has(i.id)))??fls[0];
+  else if(cfg.escopo==="custom"&&!ev&&!cu)(cfg.cust||[]).forEach(id=>have.add(id));
+  else if(cfg.escopo&&!ev&&!cu)(cfg.escopo==="baixo"?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h||cfg.escopo==="completo")have.add(i.id)}));
+  const fls=FLS.filter(f=>catalog(f).length),sel=new Set(ev?cfg.evt||[]:cu&&edit?edit.r:[]);
+  let cur=ev||cu?6:fls.find(f=>catalog(f).some(i=>!have.has(i.id)))??fls[0];
   const m=document.createElement("div");m.className="mod";
-  m.innerHTML=`<div class="pk${ev?" evt":""}">${ev?`<h2>🎪 Salas abertas para evento</h2><p>Marque o que fica aberto. Use os atalhos e depois toque nas exceções.</p><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="none">Limpar</button></div>`:`<h2>➕ Adicionar sala</h2><p>Escolha o andar e toque no que precisa entrar na rotina. Pode marcar em vários andares.</p>`}<div class="pkf"></div><div class="pkl"></div><div class="row"><button class="btn ghost" data-n>Voltar</button><button class="btn" data-y disabled>Adicionar</button></div></div>`;
+  m.innerHTML=`<div class="pk${ev?" evt":""}">${ev?`<h2>🎪 Salas abertas para evento</h2><p>Marque o que fica aberto. Use os atalhos e depois toque nas exceções.</p><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`:`<h2>➕ Adicionar sala</h2><p>Escolha o andar e toque no que precisa entrar na rotina. Pode marcar em vários andares.</p>`}<div class="pkf"></div><div class="pkl"></div><div class="row"><button class="btn ghost" data-n>Voltar</button><button class="btn" data-y disabled>Adicionar</button></div></div>`;
+  if(cu){m.querySelector("h2").textContent="📌 Abrangência personalizada";m.querySelector("p").textContent="Dê um nome e marque as salas e labs. Use os atalhos e ajuste.";
+    m.querySelector(".pkf").insertAdjacentHTML("beforebegin",`<input id="pkn" class="pkn" maxlength="30" placeholder="Nome (ex.: Sábado, Só amanhã)" value="${esc(edit?edit.n:"")}"><label class="chkr"><input type="checkbox" id="pkj" ${!edit||edit.j?"checked":""}> Incluir luz e janelas dos andares</label><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`)}
   const pf=m.querySelector(".pkf"),pl=m.querySelector(".pkl"),ok=m.querySelector("[data-y]");
   const draw=()=>{
     pf.innerHTML=fls.map(f=>{const n=catalog(f).filter(i=>sel.has(i.id)).length;return `<button data-f="${f}" class="${f===cur?"sel":""}">${fsh(f)}${n?`<i>${n}</i>`:""}</button>`}).join("");
     const its=catalog(cur),grp=(t,a)=>a.length?`<h4>${t}</h4><div class="grid ${a[0].h?"wide":""}">${a.map(i=>`<div class="t ${have.has(i.id)?"in":sel.has(i.id)?"on":""}" data-id="${esc(i.id)}">${esc(i.l)}</div>`).join("")}</div>`:"";
     pl.innerHTML=`<h4 style="color:var(--ink);font-size:14px;text-transform:none;letter-spacing:0">${fname(cur)}</h4>`+grp("Salas de aula e informática",its.filter(i=>!i.h))+grp("Laboratórios e outros",its.filter(i=>i.h));
-    ok.disabled=!ev&&!sel.size;ok.textContent=ev?`Salvar (${sel.size})`:sel.size?`Adicionar (${sel.size})`:"Adicionar";
+    ok.disabled=!ev&&!sel.size;ok.textContent=ev||cu?`Salvar (${sel.size})`:sel.size?`Adicionar (${sel.size})`:"Adicionar";
   };
   pf.onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=+b.dataset.f;draw();pl.scrollTop=0};
   pl.onclick=e=>{const t=e.target.closest(".t");if(!t||t.classList.contains("in"))return;const id=t.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);try{navigator.vibrate(8)}catch(_){}draw()};
   m.onclick=e=>{if(e.target===m||e.target.dataset.n!==undefined)m.remove()};
-  ok.onclick=()=>{m.remove();if(ev){cfg.evt=[...sel];buildCfg()}else addRooms([...sel])};
-  if(ev)m.querySelector(".pkq").onclick=e=>{const q=e.target.dataset.q;if(!q)return;
+  ok.onclick=()=>{
+    if(cu){const n=$("pkn").value.trim();if(!n){toast("Dê um nome à abrangência");$("pkn").focus();return}
+      const o={id:edit?edit.id:"e"+Date.now().toString(36),n,r:[...sel],j:$("pkj").checked?1:0,l:edit?edit.l||0:0},a=getESC(),k=a.findIndex(x=>x.id===o.id);
+      if(k<0)a.push(o);else a[k]=o;setESC(a);m.remove();if(!edit||cfg.custId===o.id)useEsc(o);else buildCfg();toast("Abrangência salva ✓");return}
+    m.remove();if(ev){cfg.evt=[...sel];buildCfg()}else addRooms([...sel])};
+  if(ev||cu)m.querySelector(".pkq").onclick=e=>{const q=e.target.dataset.q;if(!q)return;
     if(q==="none")sel.clear();
-    if(q==="all")(cfg.escopo==="baixo"?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h)sel.add(i.id)}));
+    if(q==="labs")FLS.forEach(f=>(LABS[f]||[]).forEach(n=>sel.add(f+":L"+n)));
+    if(q==="all")(cfg.escopo==="baixo"&&!cu?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h)sel.add(i.id)}));
     if(q==="fl"){const a=catalog(cur).filter(i=>!i.h),on=a.length&&a.every(i=>sel.has(i.id));a.forEach(i=>on?sel.delete(i.id):sel.add(i.id))}
     draw()};
   draw();document.body.appendChild(m);
@@ -460,15 +491,15 @@ function upd(changed){
   floors.forEach(({f,items})=>{
     const d=items.reduce((a,i)=>a+vl(i),0),mt=items.reduce((a,i)=>a+mx(i),0);tot+=mt;dn+=d;
     const el=document.querySelector(`.fl[data-f="${f}"]`);
-    const bar=el.querySelector(".bar");bar.firstChild.style.width=(d/mt*100)+"%";
-    bar.classList.toggle("full",d===mt);
+    const bar=el.querySelector(".bar");bar.firstChild.style.width=(mt?d/mt*100:0)+"%";
+    bar.classList.toggle("full",mt>0&&d===mt);
     const pc=items.filter(i=>prep[i.id]&&!vl(i)).length;el.querySelector("em").textContent=d+"/"+mt+(pc?" 🧹"+pc:"");
-    const c=d===mt;
+    const c=mt>0&&d===mt;
     if(c&&!el.classList.contains("done")&&changed===f){el.classList.remove("open");confetti(el,28)}
     el.classList.toggle("done",c);
   });
   $("gbar").firstChild.style.width=(tot?dn/tot*100:0)+"%";
-  $("gbar").classList.toggle("full",dn===tot);
+  $("gbar").classList.toggle("full",tot>0&&dn===tot);
   const p=tot?dn/tot:0;
   $("msg").textContent=p===1?"🎉 Tudo pronto! Pode finalizar.":p>.75?"🔥 Quase lá, falta pouco!":p>.4?"💪 Metade do caminho, segue o ritmo!":p>0?"🚀 Boa, começou bem!":"Toque nos itens para marcar.";
   if(p===1&&changed!==undefined)confetti($("gbar"),70);
@@ -618,9 +649,10 @@ function lpBind(t){
   t.addEventListener("contextmenu",e=>e.preventDefault());
 }
 function logHist(d,t,n,miss){
-  const rooms=floors.reduce((a,x)=>a+x.items.filter(i=>i.g==="Salas").length,0);
-  const rec={ts:Date.now(),acao:cfg.acao,periodo:cfg.periodo,escopo:cfg.escopo,salas:rooms,falt:n,det:miss.map(x=>fname(x.f)+": "+x.r.join(", ")),fl:flLines(),luzp:(both()&&cfg.periodo==="noite")?luzPend():[],ext:(cfg.add||[]).map(id=>{const {f,i}=findItem(id);return i?i.l+" ("+fsh(f)+")":""}).filter(Boolean),evt:evLines(1),evp:evLines(0),u:ACC?ACC.id:"",por:ACC?ACC.apelido:"",itens:d+"/"+t,min:Math.max(1,Math.round((Date.now()-ini)/60000))};
+  const rooms=floors.reduce((a,x)=>a+x.items.filter(i=>i.g==="Salas"&&(!both()||i.e||done[i.id])).length,0);
+  const rec={ts:Date.now(),acao:cfg.acao,periodo:cfg.periodo,escopo:cfg.escopo,escn:cfg.custN||"",salas:rooms,falt:n,det:miss.map(x=>fname(x.f)+": "+x.r.join(", ")),fl:flLines(),luzp:(both()&&cfg.periodo==="noite")?luzPend():[],ext:(cfg.add||[]).map(id=>{const {f,i}=findItem(id);return i?i.l+" ("+fsh(f)+")":""}).filter(Boolean),evt:evLines(1),evp:evLines(0),u:ACC?ACC.id:"",por:ACC?ACC.apelido:"",itens:d+"/"+t,min:Math.max(1,Math.round((Date.now()-ini)/60000))};
   let a=lget(HK(),[]);
+  if(cfg.escopo==="custom")setESC(getESC().map(x=>x.id===cfg.custId?{...x,l:Date.now()}:x));
   a.unshift(rec);a=a.slice(0,60);try{localStorage.setItem(HK(),JSON.stringify(a))}catch(e){}
   if(COL)COL.doc("h"+rec.ts).set(rec).catch(()=>{});
 }
@@ -639,7 +671,7 @@ async function openHist(){
   if(COL){try{const q=await COL.get();q.docs.forEach(d=>{if(d.id[0]==="h"){const r=d.data();if(r&&r.ts&&(r.u===ACC.id||(!r.u&&ACC.legacy))&&!a.some(x=>x.ts===r.ts))a.push(r)}})}catch(e){}}
   a.sort((x,y)=>y.ts-x.ts);HIST=a.slice(0,60);renderHist(HIST);
 }
-$("bhist").onclick=openHist;$("hback").onclick=()=>show("home");
+$("bhist").onclick=openHist;$("hback").onclick=()=>{buildCfg();show("home")};
 const HK=()=>"salasav_h_"+(ACC?ACC.id:"x"),NM={abrir:"Abertura",fechar:"Fechamento",ambos:"Abertura e fechamento"};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const MEM={};
@@ -652,7 +684,7 @@ function luzPend(){return floors.filter(x=>x.items.some(i=>i.g==="Luz"&&!done[i.
 function evLines(c){return floors.map(({f,items})=>({f,r:items.filter(i=>i.e&&!!done[i.id]===!!c).map(i=>i.l)})).filter(x=>x.r.length).map(x=>fname(x.f)+": "+x.r.join(", "))}
 function flLines(){
   return floors.map(({f,items})=>{
-    const hasR=items.some(i=>i.g==="Salas"&&!i.e),rs=items.filter(i=>i.g==="Salas"&&!i.e&&vl(i)>=mx(i)).map(i=>i.l),lz=items.find(i=>i.g==="Luz");
+    const hasR=items.some(i=>i.g==="Salas"&&!i.e),rs=items.filter(i=>i.g==="Salas"&&!i.e&&(both()?done[i.id]==2:vl(i)>=mx(i))).map(i=>i.l),lz=items.find(i=>i.g==="Luz");
     const ls=lz&&cfg.acao!=="abrir"?(done[lz.id]?" · 💡 luz apagada":" · ⚠️ luz acesa"):"";
     return fname(f)+": "+(hasR?(rs.length?rs.join(", "):"nenhuma"):items.some(i=>i.e)?"só evento":"sem salas")+ls});
 }
@@ -673,7 +705,7 @@ function fmtRec(r){
   const bl=s=>{const p=pLine(s);return `• *${p.n}:* ${p.r.length?p.r.join(", "):p.e}${p.x.length?" — "+p.x.join(" · "):""}`};
   const L=[`*${NM[r.acao]||"Rotina"} · ${r.periodo}*`,`📅 ${dt.toLocaleDateString("pt-BR")} às ${dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · ⏱ ${r.min} min`];
   if(r.por)L.push("👤 "+r.por);
-  if(ESC[r.escopo])L.push("🏢 "+ESC[r.escopo]);
+  if(escN(r))L.push("🏢 "+escN(r));
   if(r.det&&r.det.length)L.push("",`*⚠️ Pendentes (${r.falt})*`,...r.det.map(bl));
   else L.push("","✅ *Sem pendências*");
   if(r.luzp&&r.luzp.length)L.push("","*💡 Luz acesa:* "+r.luzp.join(", "));
@@ -688,6 +720,7 @@ function hRows(lines,pend){
     const lz=p.x.map(x=>/apagada/.test(x)?`<span class="lz" title="Luz apagada">💡</span>`:/acesa/.test(x)?`<span class="lz bad">💡 acesa</span>`:"").join("");
     return `<div class="hf"><b class="hfn">${esc(fShort(p.n))}</b><div class="hfr">${p.r.length?p.r.map(x=>`<span class="rc${pend==1?" p":pend==2?" e":""}">${esc(x)}</span>`).join(""):`<span class="hfe">${esc(p.e)}</span>`}</div>${lz||"<span></span>"}</div>`}).join("")}</div>`;
 }
+const SK=()=>"salasav_esc_"+(ACC?ACC.id:"x"),getESC=()=>lget(SK(),[]),setESC=a=>lset(SK(),a);
 const dayK=r=>new Date(r.ts).toDateString();
 function renderHist(a){
   const ok=a.filter(r=>!r.falt).length;let sq=0;for(const r of a){if(r.falt)break;sq++}
@@ -705,7 +738,7 @@ function renderHist(a){
       +(r.evt&&r.evt.length?`<div class="hevt"><div class="hsec">🎪 Abertas para evento</div>${hRows(r.evt,2)}</div>`:"")
       +(fl.length?`<div class="hsec"><span>Salas ${vb} por andar</span>${hasLz?"<small>💡 = luz apagada</small>":""}</div>${hRows(fl,0)}`:"")
       +(r.ext&&r.ext.length?`<p class="hnote">➕ <b>Adicionadas:</b> ${esc(r.ext.join(", "))}</p>`:"");
-    return head+`<details class="hc ${r.falt||lz?"bad":"good"}"><summary><span><b>${NM[r.acao]||"Rotina"}</b> · ${esc(r.periodo)}<small>Concluída em ${full} · ${r.min} min${r.por?" · "+esc(r.por):""}</small></span><em>${r.falt?"⚠️ "+r.falt+" faltaram":"✅ completo"}${lz?" 💡":""}</em></summary><div class="hb">${body||"<p>Todas as salas conferidas.</p>"}<p class="mut" style="margin-top:10px">${ESC[r.escopo]?ESC[r.escopo]+" · ":""}${r.salas} salas · ${r.itens} itens</p><div class="hact"><button data-a="c" data-t="${r.ts}">📋 Copiar</button><button data-a="d" data-t="${r.ts}">🗑 Excluir</button></div></div></details>`}).join(""):"<p class='sub'>Nenhuma rotina finalizada ainda. Ao finalizar uma, ela aparece aqui.</p>";
+    return head+`<details class="hc ${r.falt||lz?"bad":"good"}"><summary><span><b>${NM[r.acao]||"Rotina"}</b> · ${esc(r.periodo)}<small>Concluída em ${full} · ${r.min} min${r.por?" · "+esc(r.por):""}</small></span><em>${r.falt?"⚠️ "+r.falt+" faltaram":"✅ completo"}${lz?" 💡":""}</em></summary><div class="hb">${body||"<p>Todas as salas conferidas.</p>"}<p class="mut" style="margin-top:10px">${escN(r)?escN(r)+" · ":""}${r.salas} salas · ${r.itens} itens</p><div class="hact"><button data-a="c" data-t="${r.ts}">📋 Copiar</button><button data-a="d" data-t="${r.ts}">🗑 Excluir</button></div></div></details>`}).join(""):"<p class='sub'>Nenhuma rotina finalizada ainda. Ao finalizar uma, ela aparece aqui.</p>";
 }
 function delHist(rs,txt){
   if(!rs.length)return;
@@ -820,19 +853,19 @@ function askDel(id){
 $("bprof").onclick=()=>showAuth("edit");
 $("badd2").onclick=pickRooms;
 $("hexp").onclick=()=>{
-  const t=JSON.stringify({app:"apoio-av",v:1,exp:Date.now(),por:ACC?ACC.apelido:"",hist:HIST},null,1);
+  const t=JSON.stringify({app:"apoio-av",v:1,exp:Date.now(),por:ACC?ACC.apelido:"",hist:HIST,esc:getESC()},null,1);
   try{const u=URL.createObjectURL(new Blob([t],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download="apoio-av-historico-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast("Exportado ✓")}catch(e){copyTxt(t)}
 };
 $("himp").onclick=()=>$("hfile").click();
 $("hfile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{
-    const d=JSON.parse(await f.text()),rs=(Array.isArray(d)?d:d.hist||[]).filter(r=>r&&r.ts);if(!rs.length)throw 0;
+    const d=JSON.parse(await f.text()),rs=(Array.isArray(d)?d:d.hist||[]).filter(r=>r&&r.ts);let ne=0;if(d&&Array.isArray(d.esc)){const cur=getESC();d.esc.forEach(x=>{if(x&&x.id&&x.n&&Array.isArray(x.r)&&!cur.some(y=>y.id===x.id)){cur.push(x);ne++}});if(ne)setESC(cur)}if(!rs.length&&!ne)throw 0;
     let a=lget(HK(),[]),nv=[];
     rs.forEach(r=>{if(!a.some(x=>x.ts===r.ts)&&!HIST.some(x=>x.ts===r.ts)){const c={...r,u:ACC?ACC.id:r.u};a.push(c);nv.push(c)}});
     a.sort((x,y)=>y.ts-x.ts);lset(HK(),a.slice(0,60));
     if(COL)nv.forEach(r=>COL.doc("h"+r.ts).set(r).catch(()=>{}));
-    await openHist();toast(nv.length?nv.length+" rotina(s) importada(s) ✓":"Nada novo para importar");
+    await openHist();toast((nv.length||ne)?`${nv.length} rotina(s)${ne?" e "+ne+" abrangência(s)":""} importada(s) ✓`:"Nada novo para importar");
   }catch(err){toast("Arquivo inválido")}
 };
 $("b3d").onclick=open3d;$("badd3").onclick=()=>{qi.blur();pickRooms()};
