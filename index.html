@@ -223,6 +223,12 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
 .rc.e{background:rgba(139,108,240,.16);border-color:rgba(139,108,240,.55)}
 .hevt{background:rgba(139,108,240,.07);border:1px solid rgba(139,108,240,.35);border-radius:12px;padding:2px 10px 4px;margin-top:8px}
 .hevt .hsec{color:#8b6cf0}.hsum .v{background:rgba(139,108,240,.14);border-color:rgba(139,108,240,.45)}
+.t.tm{background:rgba(250,204,21,.14);border:1.5px dashed #eab308}.t.tm::before{content:"🌅";opacity:.55}
+.t.tm.on{background:#eab308;border:1.5px solid #eab308;color:#1a1300;box-shadow:0 4px 12px rgba(234,179,8,.4)}.t.tm.on::before{content:"🌅";opacity:1}
+.pkl .t.ty{background:#eab308;border-color:#eab308;color:#1a1300}.pkl .t.ty::before{content:"🌅"}
+.pkm{margin-bottom:8px}.pkm .btn{padding:9px 4px;font-size:13px}.pkm .btn.sel{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;border-color:transparent}.pkm[data-m=t] .btn.sel{background:#eab308;color:#1a1300}
+.rc.y{background:rgba(250,204,21,.16);border-color:rgba(234,179,8,.6)}.hsum .y{background:rgba(250,204,21,.14);border-color:rgba(234,179,8,.5)}
+.hyel{background:rgba(250,204,21,.07);border:1px solid rgba(234,179,8,.4);border-radius:12px;padding:2px 10px 4px;margin-top:8px}.hyel .hsec{color:#ca8a04}
 .cs{display:flex;gap:6px;margin-bottom:8px}.cs button{border:1.5px solid var(--line);background:var(--tile);color:var(--ink);border-radius:12px;cursor:pointer;font-size:14px}
 .cs .csn{flex:1;min-width:0;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.cs .csn small{color:var(--mut);font-size:12px;font-weight:600}
 .cs.sel .csn{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;border-color:transparent}.cs.sel .csn small{color:rgba(255,255,255,.85)}
@@ -253,6 +259,7 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
   <div id="resume"></div>
   <div id="cfg"></div>
   <button class="btn full" id="start" disabled>Iniciar checklist</button>
+  <button class="btn ghost full" id="besc">📌 Minhas abrangências</button>
   <button class="btn ghost full" id="bhist">📜 Histórico de rotinas</button>
 </section>
 
@@ -367,7 +374,7 @@ function confetti(el,n){
 }
 function buildCfg(){
   $("cfg").innerHTML=GROUPS.map(g=>`<div class="grp"><h3>${g.t}</h3><div class="opts">${g.o.map(o=>`<button class="opt ${cfg[g.k]===o[0]?"sel":""}" data-k="${g.k}" data-v="${o[0]}"><span class="ic">${o[2]}</span>${o[1]}</button>`).join("")}</div></div>`).join("");
-  $("cfg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));if(b.dataset.k==="escopo"){cfg.custId=null;cfg.cust=null;renderEsc()}$("start").disabled=!GROUPS.every(g=>cfg[g.k]);try{navigator.vibrate(8)}catch(e){}});
+  $("cfg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));if(b.dataset.k==="escopo"){cfg.custId=null;cfg.cust=null;cfg.tmr=null;renderEsc()}$("start").disabled=!GROUPS.every(g=>cfg[g.k]);try{navigator.vibrate(8)}catch(e){}});
   $("start").disabled=!GROUPS.every(g=>cfg[g.k]);
   renderEsc();
   const ad=cfg.add||[],ex=document.createElement("div");ex.className="grp";
@@ -381,19 +388,27 @@ function buildCfg(){
   ex.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="badd")pickRooms();else if(b.dataset.rm){cfg.add=ad.filter(x=>x!==b.dataset.rm);buildCfg()}};
 }
 
-function useEsc(s){cfg.escopo="custom";cfg.custId=s.id;cfg.custN=s.n;cfg.cust=s.r;cfg.cj=s.j?1:0;buildCfg()}
+function useEsc(s){cfg.escopo="custom";cfg.custId=s.id;cfg.custN=s.n;cfg.cust=[...s.r,...(s.t||[])];cfg.tmr=s.t||[];cfg.cj=s.j?1:0;buildCfg()}
 function ago(t){if(!t)return"";const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?"usada hoje":d==1?"usada ontem":"usada em "+new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}
 function renderEsc(){
-  let el=$("escp");if(el)el.remove();
-  const a=getESC().sort((x,y)=>(y.l||0)-(x.l||0));
-  el=document.createElement("div");el.className="grp";el.id="escp";
-  el.innerHTML=`<h3>📌 Minhas abrangências</h3>${a.length?a.map(x=>{const nl=x.r.filter(id=>id.includes(":L")).length,ns=x.r.length-nl;return `<div class="cs ${cfg.custId===x.id?"sel":""}" data-id="${esc(x.id)}"><button class="csn" data-a="use"><b>${esc(x.n)}</b><small>${ns} sala${ns==1?"":"s"}${nl?" · "+nl+" lab"+(nl==1?"":"s"):""}${x.j?"":" · sem luz/janelas"}${x.l?" · "+ago(x.l):""}</small></button><button data-a="ed" aria-label="Editar">✎</button><button data-a="del" aria-label="Apagar">✕</button></div>`}).join(""):"<p>Nenhuma ainda. Crie uma para repetir quando precisar (ex.: dias em que você fica sozinho).</p>"}<button class="addb" id="bcs">➕ Criar abrangência</button>`;
-  $("cfg").querySelector('[data-k="escopo"]').closest(".grp").after(el);
-  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="bcs"){pickRooms("cust");return}
-    const s=getESC().find(x=>x.id===b.closest(".cs").dataset.id);if(!s)return;
-    if(b.dataset.a==="use")useEsc(s);
+  const b=$("besc"),n=getESC().length,on=cfg.escopo==="custom";
+  b.className="btn full"+(on?"":" ghost");b.innerHTML=on?`📌 ${esc(cfg.custN||"Personalizada")} ✓`:`📌 Minhas abrangências${n?" ("+n+")":""}`;
+}
+let escM=null,escRef=null;
+function openEsc(){
+  const m=document.createElement("div");m.className="mod";escM=m;
+  m.innerHTML=`<div class="pk"><h2>📌 Minhas abrangências</h2><p>Toque numa para usar na rotina. Salvas neste aparelho.</p><div class="pkl" id="escl"></div><div class="row"><button class="btn ghost" data-n>Fechar</button><button class="btn" id="bcs">➕ Criar</button></div></div>`;
+  const L=m.querySelector("#escl");
+  const draw=()=>{const a=getESC().sort((x,y)=>(y.l||0)-(x.l||0));
+    L.innerHTML=a.length?a.map(x=>{const all=[...x.r,...(x.t||[])],nl=all.filter(id=>id.includes(":L")).length,ns=all.length-nl,nt=(x.t||[]).length;return `<div class="cs ${cfg.custId===x.id?"sel":""}" data-id="${esc(x.id)}"><button class="csn" data-a="use"><b>${esc(x.n)}</b><small>${ns} sala${ns==1?"":"s"}${nl?" · "+nl+" lab"+(nl==1?"":"s"):""}${nt?" · 🌅 "+nt+" abrem amanhã":""}${x.j?"":" · sem luz/janelas"}${x.l?" · "+ago(x.l):""}</small></button><button data-a="ed" aria-label="Editar">✎</button><button data-a="del" aria-label="Apagar">✕</button></div>`}).join(""):"<p>Nenhuma ainda. Toque em Criar. Ex.: \"Terça-feira\" para os dias em que você fica sozinho.</p>"};
+  escRef=draw;draw();
+  m.onclick=e=>{if(e.target===m||e.target.dataset.n!==undefined){m.remove();return}
+    const b=e.target.closest("button");if(!b)return;if(b.id==="bcs"){pickRooms("cust");return}
+    const row=b.closest(".cs");if(!row)return;const s=getESC().find(x=>x.id===row.dataset.id);if(!s)return;
+    if(b.dataset.a==="use"){m.remove();useEsc(s)}
     if(b.dataset.a==="ed")pickRooms("cust",s);
-    if(b.dataset.a==="del")modal("Apagar abrangência?",`Apagar <b>${esc(s.n)}</b>? Isso não pode ser desfeito.`,"Apagar",()=>{setESC(getESC().filter(x=>x.id!==s.id));if(cfg.custId===s.id){cfg.escopo=null;cfg.custId=null;cfg.cust=null}buildCfg()})};
+    if(b.dataset.a==="del")modal("Apagar abrangência?",`Apagar <b>${esc(s.n)}</b>? Isso não pode ser desfeito.`,"Apagar",()=>{setESC(getESC().filter(x=>x.id!==s.id));if(cfg.custId===s.id){cfg.escopo=null;cfg.custId=null;cfg.cust=null;cfg.tmr=null}buildCfg();draw()})};
+  document.body.appendChild(m);
 }
 function itemsFor(f){
   const out=[];
@@ -420,27 +435,28 @@ function build(){
     if(!fl.items.some(x=>x.id===id))fl.items.splice(fl.items.filter(x=>x.g==="Salas").length,0,{...i,x:1})});
   (cfg.evt||[]).forEach(id=>{const {f,i}=findItem(id);if(!i)return;let fl=floors.find(x=>x.f===f);if(!fl){fl={f,items:[]};floors.push(fl)}
     let it=fl.items.find(x=>x.id===id);if(!it){it={...i};fl.items.splice(fl.items.filter(x=>x.g==="Salas").length,0,it)}it.e=1});
+  if(cs&&(cfg.tmr||[]).length)floors.forEach(x=>x.items.forEach(i=>{if(cfg.tmr.includes(i.id))i.t=1}));
   floors=floors.filter(x=>x.items.length).sort((a,b)=>FLS.indexOf(a.f)-FLS.indexOf(b.f));
   const verb={abrir:"Abertura",fechar:"Fechamento",ambos:"Abertura e fechamento"}[cfg.acao];
   $("ttl").textContent=verb+" · "+cfg.periodo;
-  $("tags").innerHTML=[cfg.escopo==="custom"?"📌 "+(cfg.custN||"Personalizada"):ESC[cfg.escopo]||"",...((cfg.add||[]).length?["➕ "+cfg.add.length+" extra"+(cfg.add.length>1?"s":"")]:[]),...((cfg.evt||[]).length?["🎪 "+cfg.evt.length+" abertas p/ evento"]:[]),cfg.banh==="sim"?"Com janelas de banheiro":"Sem janelas de banheiro",...(both()?["🟢 aberta · 🔴 trancada · ⚪ não aberta não conta"]:[]),"🧹 segure a sala = arrumada"].map(t=>`<span>${t}</span>`).join("");
+  $("tags").innerHTML=[cfg.escopo==="custom"?"📌 "+(cfg.custN||"Personalizada"):ESC[cfg.escopo]||"",...(cfg.escopo==="custom"&&(cfg.tmr||[]).length?["🌅 "+cfg.tmr.length+" abrem amanhã"]:[]),...((cfg.add||[]).length?["➕ "+cfg.add.length+" extra"+(cfg.add.length>1?"s":"")]:[]),...((cfg.evt||[]).length?["🎪 "+cfg.evt.length+" abertas p/ evento"]:[]),cfg.banh==="sim"?"Com janelas de banheiro":"Sem janelas de banheiro",...(both()?["🟢 aberta · 🔴 trancada · ⚪ não aberta não conta"]:[]),"🧹 segure a sala = arrumada"].map(t=>`<span>${t}</span>`).join("");
   $("floors").innerHTML=floors.map(({f,items})=>{
     const gk=i=>i.h||i.g,gs=[...new Set(items.map(gk))];
     return `<div class="fl ${open.has(f)?"open":""}" data-f="${f}"><div class="fh"><b>${fname(f)}</b><div class="bar"><i></i></div><em></em><span class="chev">›</span></div><div class="fb">${gs.map(g=>{
       const its=items.filter(i=>gk(i)===g);
-      return `<h4>${g}</h4><div class="grid ${g==="Salas"?"":"wide"}">${its.map(i=>`<div class="t${i.x?" ex":""}${i.e?" ev":""}" data-id="${esc(i.id)}" data-f="${f}" ${i.e?'data-e="1"':i.g==="Salas"?'data-r="1"':''}>${esc(i.l)}</div>`).join("")}</div>`}).join("")}</div></div>`}).join("");
+      return `<h4>${g}</h4><div class="grid ${g==="Salas"?"":"wide"}">${its.map(i=>`<div class="t${i.x?" ex":""}${i.e?" ev":""}${i.t?" tm":""}" data-id="${esc(i.id)}" data-f="${f}" ${i.e?'data-e="1"':i.g==="Salas"?'data-r="1"':''}>${esc(i.l)}</div>`).join("")}</div>`}).join("")}</div></div>`}).join("");
   $("floors").querySelectorAll(".fh").forEach(h=>h.onclick=()=>h.parentNode.classList.toggle("open"));
   $("floors").querySelectorAll(".t").forEach(t=>{lpBind(t);t.onclick=()=>{if(t._lp){t._lp=0;return}prep[t.dataset.id]=0;t.classList.remove("prep");
     const id=t.dataset.id;
     if(t.dataset.e){done[id]=!done[id];t.classList.toggle("evon",!!done[id])}
-    else if(both()&&t.dataset.r){done[id]=((done[id]||0)+1)%3;t.className="t"+(t.classList.contains("ex")?" ex":"")+(done[id]==1?" on":done[id]==2?" lock":"")}
+    else if(both()&&t.dataset.r){done[id]=((done[id]||0)+1)%3;t.className="t"+(t.classList.contains("ex")?" ex":"")+(t.classList.contains("tm")?" tm":"")+(done[id]==1?" on":done[id]==2?" lock":"")}
     else{done[id]=!done[id];t.classList.toggle("on",!!done[id])}
     upd(+t.dataset.f);saveSoon();}
   });
 }
 function paint(){
   $("floors").querySelectorAll(".t").forEach(t=>{const v=done[t.dataset.id];if(t.dataset.e){t.classList.toggle("evon",!!v);return}
-    if(both()&&t.dataset.r)t.className="t"+(t.classList.contains("ex")?" ex":"")+(v==1?" on":v==2?" lock":"");else t.classList.toggle("on",!!v);t.classList.toggle("prep",!!prep[t.dataset.id]&&!v)});
+    if(both()&&t.dataset.r)t.className="t"+(t.classList.contains("ex")?" ex":"")+(t.classList.contains("tm")?" tm":"")+(v==1?" on":v==2?" lock":"");else t.classList.toggle("on",!!v);t.classList.toggle("prep",!!prep[t.dataset.id]&&!v)});
 }
 function addRooms(ids){
   if(!ids.length)return;
@@ -455,32 +471,34 @@ function pickRooms(mode,edit){
   if(run)floors.forEach(x=>x.items.forEach(i=>have.add(i.id)));
   else if(cfg.escopo==="custom"&&!ev&&!cu)(cfg.cust||[]).forEach(id=>have.add(id));
   else if(cfg.escopo&&!ev&&!cu)(cfg.escopo==="baixo"?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h||cfg.escopo==="completo")have.add(i.id)}));
-  const fls=FLS.filter(f=>catalog(f).length),sel=new Set(ev?cfg.evt||[]:cu&&edit?edit.r:[]);
+  const fls=FLS.filter(f=>catalog(f).length),sel=new Set(ev?cfg.evt||[]:cu&&edit?edit.r:[]),tm=new Set(cu&&edit?edit.t||[]:[]);let pm="c";
   let cur=ev||cu?6:fls.find(f=>catalog(f).some(i=>!have.has(i.id)))??fls[0];
   const m=document.createElement("div");m.className="mod";
   m.innerHTML=`<div class="pk${ev?" evt":""}">${ev?`<h2>🎪 Salas abertas para evento</h2><p>Marque o que fica aberto. Use os atalhos e depois toque nas exceções.</p><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`:`<h2>➕ Adicionar sala</h2><p>Escolha o andar e toque no que precisa entrar na rotina. Pode marcar em vários andares.</p>`}<div class="pkf"></div><div class="pkl"></div><div class="row"><button class="btn ghost" data-n>Voltar</button><button class="btn" data-y disabled>Adicionar</button></div></div>`;
   if(cu){m.querySelector("h2").textContent="📌 Abrangência personalizada";m.querySelector("p").textContent="Dê um nome e marque as salas e labs. Use os atalhos e ajuste.";
-    m.querySelector(".pkf").insertAdjacentHTML("beforebegin",`<input id="pkn" class="pkn" maxlength="30" placeholder="Nome (ex.: Sábado, Só amanhã)" value="${esc(edit?edit.n:"")}"><label class="chkr"><input type="checkbox" id="pkj" ${!edit||edit.j?"checked":""}> Incluir luz e janelas dos andares</label><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`)}
+    m.querySelector(".pkf").insertAdjacentHTML("beforebegin",`<input id="pkn" class="pkn" maxlength="30" placeholder="Nome (ex.: Sábado, Só amanhã)" value="${esc(edit?edit.n:"")}"><label class="chkr"><input type="checkbox" id="pkj" ${!edit||edit.j?"checked":""}> Incluir luz e janelas dos andares</label><div class="row pkm"><button class="btn ghost sel" data-m="c">Fechar</button><button class="btn ghost" data-m="t">🌅 Abre amanhã</button></div><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`)}
   const pf=m.querySelector(".pkf"),pl=m.querySelector(".pkl"),ok=m.querySelector("[data-y]");
   const draw=()=>{
-    pf.innerHTML=fls.map(f=>{const n=catalog(f).filter(i=>sel.has(i.id)).length;return `<button data-f="${f}" class="${f===cur?"sel":""}">${fsh(f)}${n?`<i>${n}</i>`:""}</button>`}).join("");
-    const its=catalog(cur),grp=(t,a)=>a.length?`<h4>${t}</h4><div class="grid ${a[0].h?"wide":""}">${a.map(i=>`<div class="t ${have.has(i.id)?"in":sel.has(i.id)?"on":""}" data-id="${esc(i.id)}">${esc(i.l)}</div>`).join("")}</div>`:"";
+    pf.innerHTML=fls.map(f=>{const n=catalog(f).filter(i=>sel.has(i.id)||tm.has(i.id)).length;return `<button data-f="${f}" class="${f===cur?"sel":""}">${fsh(f)}${n?`<i>${n}</i>`:""}</button>`}).join("");
+    const its=catalog(cur),grp=(t,a)=>a.length?`<h4>${t}</h4><div class="grid ${a[0].h?"wide":""}">${a.map(i=>`<div class="t ${have.has(i.id)?"in":sel.has(i.id)?"on":tm.has(i.id)?"on ty":""}" data-id="${esc(i.id)}">${esc(i.l)}</div>`).join("")}</div>`:"";
     pl.innerHTML=`<h4 style="color:var(--ink);font-size:14px;text-transform:none;letter-spacing:0">${fname(cur)}</h4>`+grp("Salas de aula e informática",its.filter(i=>!i.h))+grp("Laboratórios e outros",its.filter(i=>i.h));
-    ok.disabled=!ev&&!sel.size;ok.textContent=ev||cu?`Salvar (${sel.size})`:sel.size?`Adicionar (${sel.size})`:"Adicionar";
+    ok.disabled=!ev&&!(sel.size+tm.size);ok.textContent=ev||cu?`Salvar (${sel.size+tm.size})`:sel.size?`Adicionar (${sel.size})`:"Adicionar";
   };
   pf.onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=+b.dataset.f;draw();pl.scrollTop=0};
-  pl.onclick=e=>{const t=e.target.closest(".t");if(!t||t.classList.contains("in"))return;const id=t.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);try{navigator.vibrate(8)}catch(_){}draw()};
+  pl.onclick=e=>{const t=e.target.closest(".t");if(!t||t.classList.contains("in"))return;const id=t.dataset.id;if(cu){const S=pm==="t"?tm:sel,O=pm==="t"?sel:tm;if(S.has(id))S.delete(id);else{S.add(id);O.delete(id)}}else sel.has(id)?sel.delete(id):sel.add(id);try{navigator.vibrate(8)}catch(_){}draw()};
   m.onclick=e=>{if(e.target===m||e.target.dataset.n!==undefined)m.remove()};
   ok.onclick=()=>{
     if(cu){const n=$("pkn").value.trim();if(!n){toast("Dê um nome à abrangência");$("pkn").focus();return}
-      const o={id:edit?edit.id:"e"+Date.now().toString(36),n,r:[...sel],j:$("pkj").checked?1:0,l:edit?edit.l||0:0},a=getESC(),k=a.findIndex(x=>x.id===o.id);
-      if(k<0)a.push(o);else a[k]=o;setESC(a);m.remove();if(!edit||cfg.custId===o.id)useEsc(o);else buildCfg();toast("Abrangência salva ✓");return}
+      const o={id:edit?edit.id:"e"+Date.now().toString(36),n,r:[...sel],t:[...tm],j:$("pkj").checked?1:0,l:edit?edit.l||0:0},a=getESC(),k=a.findIndex(x=>x.id===o.id);
+      if(k<0)a.push(o);else a[k]=o;setESC(a);m.remove();if(!edit||cfg.custId===o.id)useEsc(o);else buildCfg();if(escM&&escM.isConnected){if(edit)escRef();else escM.remove()}toast("Abrangência salva ✓");return}
     m.remove();if(ev){cfg.evt=[...sel];buildCfg()}else addRooms([...sel])};
+  if(cu)m.querySelector(".pkm").onclick=e=>{const b=e.target.closest("button");if(!b)return;pm=b.dataset.m;m.querySelectorAll(".pkm button").forEach(x=>x.classList.toggle("sel",x===b));m.querySelector(".pkm").dataset.m=pm};
   if(ev||cu)m.querySelector(".pkq").onclick=e=>{const q=e.target.dataset.q;if(!q)return;
-    if(q==="none")sel.clear();
-    if(q==="labs")FLS.forEach(f=>(LABS[f]||[]).forEach(n=>sel.add(f+":L"+n)));
-    if(q==="all")(cfg.escopo==="baixo"&&!cu?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h)sel.add(i.id)}));
-    if(q==="fl"){const a=catalog(cur).filter(i=>!i.h),on=a.length&&a.every(i=>sel.has(i.id));a.forEach(i=>on?sel.delete(i.id):sel.add(i.id))}
+    const S=cu&&pm==="t"?tm:sel,O=cu&&pm==="t"?sel:tm,add=id=>{S.add(id);O.delete(id)};
+    if(q==="none"){sel.clear();tm.clear()}
+    if(q==="labs")FLS.forEach(f=>(LABS[f]||[]).forEach(n=>add(f+":L"+n)));
+    if(q==="all")(cfg.escopo==="baixo"&&!cu?LOW:FLS).forEach(f=>catalog(f).forEach(i=>{if(!i.h)add(i.id)}));
+    if(q==="fl"){const a=catalog(cur).filter(i=>!i.h),on=a.length&&a.every(i=>S.has(i.id));a.forEach(i=>on?S.delete(i.id):add(i.id))}
     draw()};
   draw();document.body.appendChild(m);
   const sb=pf.querySelector(".sel");if(sb)sb.scrollIntoView({inline:"center",block:"nearest"});
@@ -524,7 +542,7 @@ $("bcfg").onclick=()=>modal("Mudar configurações?","Você volta para a tela in
 $("bfin").onclick=()=>{
   const [d,t]=upd();
   const vb=cfg.acao==="abrir"?"abrir":"fechar";
-  const miss=floors.map(({f,items})=>({f,r:items.filter(i=>i.g==="Salas"&&!i.e&&(both()?done[i.id]==1:vl(i)<mx(i))).map(i=>(both()?`${i.l} (aberta)`:i.l)+(prep[i.id]&&!done[i.id]?" 🧹 arrumada":""))})).filter(x=>x.r.length);
+  const miss=floors.map(({f,items})=>({f,r:items.filter(i=>i.g==="Salas"&&!i.e&&(both()?done[i.id]==1:vl(i)<mx(i))).map(i=>(both()?`${i.l} (aberta)`:i.l)+(i.t?" 🌅":"")+(prep[i.id]&&!done[i.id]?" 🧹 arrumada":""))})).filter(x=>x.r.length);
   const n=miss.reduce((a,x)=>a+x.r.length,0);
   const lp=(both()&&cfg.periodo==="noite")?luzPend():[],ep=evLines(0);tone(n||lp.length||ep.length?AL:OKS);
   const msg=n?`⚠️ Faltaram <b>${n}</b> ${both()?"salas abertas sem trancar":"salas para "+vb}:<br><br>`+miss.map(x=>`<b>${fname(x.f)}</b>: ${x.r.join(", ")}`).join("<br>"):`✅ ${both()?"Todas as salas abertas foram trancadas.":"Todas as salas foram marcadas para "+vb+"."}`;
@@ -650,7 +668,7 @@ function lpBind(t){
 }
 function logHist(d,t,n,miss){
   const rooms=floors.reduce((a,x)=>a+x.items.filter(i=>i.g==="Salas"&&(!both()||i.e||done[i.id])).length,0);
-  const rec={ts:Date.now(),acao:cfg.acao,periodo:cfg.periodo,escopo:cfg.escopo,escn:cfg.custN||"",salas:rooms,falt:n,det:miss.map(x=>fname(x.f)+": "+x.r.join(", ")),fl:flLines(),luzp:(both()&&cfg.periodo==="noite")?luzPend():[],ext:(cfg.add||[]).map(id=>{const {f,i}=findItem(id);return i?i.l+" ("+fsh(f)+")":""}).filter(Boolean),evt:evLines(1),evp:evLines(0),u:ACC?ACC.id:"",por:ACC?ACC.apelido:"",itens:d+"/"+t,min:Math.max(1,Math.round((Date.now()-ini)/60000))};
+  const rec={ts:Date.now(),acao:cfg.acao,periodo:cfg.periodo,escopo:cfg.escopo,escn:cfg.custN||"",salas:rooms,falt:n,det:miss.map(x=>fname(x.f)+": "+x.r.join(", ")),fl:flLines(),luzp:(both()&&cfg.periodo==="noite")?luzPend():[],ext:(cfg.add||[]).map(id=>{const {f,i}=findItem(id);return i?i.l+" ("+fsh(f)+")":""}).filter(Boolean),evt:evLines(1),evp:evLines(0),tm:tmLines(),u:ACC?ACC.id:"",por:ACC?ACC.apelido:"",itens:d+"/"+t,min:Math.max(1,Math.round((Date.now()-ini)/60000))};
   let a=lget(HK(),[]);
   if(cfg.escopo==="custom")setESC(getESC().map(x=>x.id===cfg.custId?{...x,l:Date.now()}:x));
   a.unshift(rec);a=a.slice(0,60);try{localStorage.setItem(HK(),JSON.stringify(a))}catch(e){}
@@ -671,7 +689,7 @@ async function openHist(){
   if(COL){try{const q=await COL.get();q.docs.forEach(d=>{if(d.id[0]==="h"){const r=d.data();if(r&&r.ts&&(r.u===ACC.id||(!r.u&&ACC.legacy))&&!a.some(x=>x.ts===r.ts))a.push(r)}})}catch(e){}}
   a.sort((x,y)=>y.ts-x.ts);HIST=a.slice(0,60);renderHist(HIST);
 }
-$("bhist").onclick=openHist;$("hback").onclick=()=>{buildCfg();show("home")};
+$("besc").onclick=openEsc;$("bhist").onclick=openHist;$("hback").onclick=()=>{buildCfg();show("home")};
 const HK=()=>"salasav_h_"+(ACC?ACC.id:"x"),NM={abrir:"Abertura",fechar:"Fechamento",ambos:"Abertura e fechamento"};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const MEM={};
@@ -681,12 +699,13 @@ function lset(k,v){MEM[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(
 function storOK(){try{const k="__t";localStorage.setItem(k,"1");const v=localStorage.getItem(k)==="1";localStorage.removeItem(k);return v}catch(e){return false}}
 const norm=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function luzPend(){return floors.filter(x=>x.items.some(i=>i.g==="Luz"&&!done[i.id])).map(x=>fname(x.f))}
+function tmLines(){return floors.map(({f,items})=>({f,r:items.filter(i=>i.t&&(both()?done[i.id]==2:done[i.id])).map(i=>i.l)})).filter(x=>x.r.length).map(x=>fname(x.f)+": "+x.r.join(", "))}
 function evLines(c){return floors.map(({f,items})=>({f,r:items.filter(i=>i.e&&!!done[i.id]===!!c).map(i=>i.l)})).filter(x=>x.r.length).map(x=>fname(x.f)+": "+x.r.join(", "))}
 function flLines(){
   return floors.map(({f,items})=>{
-    const hasR=items.some(i=>i.g==="Salas"&&!i.e),rs=items.filter(i=>i.g==="Salas"&&!i.e&&(both()?done[i.id]==2:vl(i)>=mx(i))).map(i=>i.l),lz=items.find(i=>i.g==="Luz");
+    const hasR=items.some(i=>i.g==="Salas"&&!i.e&&!i.t),rs=items.filter(i=>i.g==="Salas"&&!i.e&&!i.t&&(both()?done[i.id]==2:vl(i)>=mx(i))).map(i=>i.l),lz=items.find(i=>i.g==="Luz");
     const ls=lz&&cfg.acao!=="abrir"?(done[lz.id]?" · 💡 luz apagada":" · ⚠️ luz acesa"):"";
-    return fname(f)+": "+(hasR?(rs.length?rs.join(", "):"nenhuma"):items.some(i=>i.e)?"só evento":"sem salas")+ls});
+    return fname(f)+": "+(hasR?(rs.length?rs.join(", "):"nenhuma"):items.some(i=>i.e)?"só evento":items.some(i=>i.t)?"só amanhã":"sem salas")+ls});
 }
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
 async function copyTxt(t){
@@ -697,7 +716,7 @@ async function copyTxt(t){
 function pLine(s){
   s=String(s);const k=s.indexOf(": ");if(k<0)return{n:s,r:[],e:"",x:[]};
   const parts=s.slice(k+2).split(" · "),r0=parts[0];
-  return{n:s.slice(0,k),r:r0==="nenhuma"||r0==="sem salas"||r0==="só evento"?[]:r0.split(", "),e:r0==="nenhuma"?"nenhuma sala":r0==="sem salas"||r0==="só evento"?r0:"",x:parts.slice(1)};
+  return{n:s.slice(0,k),r:r0==="nenhuma"||r0==="sem salas"||r0==="só evento"||r0==="só amanhã"?[]:r0.split(", "),e:r0==="nenhuma"?"nenhuma sala":r0==="sem salas"||r0==="só evento"||r0==="só amanhã"?r0:"",x:parts.slice(1)};
 }
 const fShort=n=>n.startsWith("-1")?"Sub":n.replace(" andar","");
 function fmtRec(r){
@@ -711,6 +730,7 @@ function fmtRec(r){
   if(r.luzp&&r.luzp.length)L.push("","*💡 Luz acesa:* "+r.luzp.join(", "));
   if(r.evp&&r.evp.length)L.push("","*🎪 Evento sem confirmar*",...r.evp.map(bl));
   if(r.evt&&r.evt.length)L.push("","*🎪 Abertas para evento*",...r.evt.map(bl));
+  if(r.tm&&r.tm.length)L.push("","*🌅 Abrem amanhã (fechadas)*",...r.tm.map(bl));
   if(r.fl&&r.fl.length)L.push("",`*Salas ${vb} por andar*`,...r.fl.map(bl));
   if(r.ext&&r.ext.length)L.push("","*➕ Adicionadas:* "+r.ext.join(", "));
   return L.join("\n");
@@ -718,7 +738,7 @@ function fmtRec(r){
 function hRows(lines,pend){
   return `<div class="hfs">${lines.map(s=>{const p=pLine(s);
     const lz=p.x.map(x=>/apagada/.test(x)?`<span class="lz" title="Luz apagada">💡</span>`:/acesa/.test(x)?`<span class="lz bad">💡 acesa</span>`:"").join("");
-    return `<div class="hf"><b class="hfn">${esc(fShort(p.n))}</b><div class="hfr">${p.r.length?p.r.map(x=>`<span class="rc${pend==1?" p":pend==2?" e":""}">${esc(x)}</span>`).join(""):`<span class="hfe">${esc(p.e)}</span>`}</div>${lz||"<span></span>"}</div>`}).join("")}</div>`;
+    return `<div class="hf"><b class="hfn">${esc(fShort(p.n))}</b><div class="hfr">${p.r.length?p.r.map(x=>`<span class="rc${pend==1?" p":pend==2?" e":pend==3?" y":""}">${esc(x)}</span>`).join(""):`<span class="hfe">${esc(p.e)}</span>`}</div>${lz||"<span></span>"}</div>`}).join("")}</div>`;
 }
 const SK=()=>"salasav_esc_"+(ACC?ACC.id:"x"),getESC=()=>lget(SK(),[]),setESC=a=>lset(SK(),a);
 const dayK=r=>new Date(r.ts).toDateString();
@@ -731,10 +751,11 @@ function renderHist(a){
     const head=k!==last?`<div class="hd"><h3>${dia}</h3><span><button data-a="cd" data-k="${k}" title="Copiar o dia">📋</button><button data-a="dd" data-k="${k}" title="Excluir o dia">🗑</button></span></div>`:"";last=k;
     const lz=r.luzp&&r.luzp.length,vb=r.acao==="abrir"?"abertas":"fechadas",fl=r.fl||[];
     const nOk=fl.reduce((a,s)=>a+pLine(s).r.length,0),hasLz=fl.some(s=>/💡/.test(s));
-    const body=`<div class="hsum">${fl.length?`<span class="k"><b>${nOk}</b> ${vb}</span>`:""}<span class="${r.falt?"w":"k"}"><b>${r.falt||0}</b> pendente${r.falt==1?"":"s"}</span>${lz?`<span class="w">💡 <b>${r.luzp.length}</b> luz acesa</span>`:""}${r.evt&&r.evt.length?`<span class="v">🎪 <b>${r.evt.reduce((a,s)=>a+pLine(s).r.length,0)}</b> evento</span>`:""}<span>⏱ <b>${r.min}</b> min</span></div>`
+    const body=`<div class="hsum">${fl.length?`<span class="k"><b>${nOk}</b> ${vb}</span>`:""}<span class="${r.falt?"w":"k"}"><b>${r.falt||0}</b> pendente${r.falt==1?"":"s"}</span>${lz?`<span class="w">💡 <b>${r.luzp.length}</b> luz acesa</span>`:""}${r.tm&&r.tm.length?`<span class="y">🌅 <b>${r.tm.reduce((a,s)=>a+pLine(s).r.length,0)}</b> amanhã</span>`:""}${r.evt&&r.evt.length?`<span class="v">🎪 <b>${r.evt.reduce((a,s)=>a+pLine(s).r.length,0)}</b> evento</span>`:""}<span>⏱ <b>${r.min}</b> min</span></div>`
       +(r.det&&r.det.length?`<div class="hpend"><div class="hsec">⚠️ Pendentes</div>${hRows(r.det,1)}</div>`:"")
       +(lz?`<p class="hnote">💡 <b>Luz acesa:</b> ${esc(r.luzp.join(", "))}</p>`:"")
       +(r.evp&&r.evp.length?`<div class="hpend"><div class="hsec">🎪 Evento sem confirmar</div>${hRows(r.evp,1)}</div>`:"")
+      +(r.tm&&r.tm.length?`<div class="hyel"><div class="hsec">🌅 Abrem amanhã (fechadas)</div>${hRows(r.tm,3)}</div>`:"")
       +(r.evt&&r.evt.length?`<div class="hevt"><div class="hsec">🎪 Abertas para evento</div>${hRows(r.evt,2)}</div>`:"")
       +(fl.length?`<div class="hsec"><span>Salas ${vb} por andar</span>${hasLz?"<small>💡 = luz apagada</small>":""}</div>${hRows(fl,0)}`:"")
       +(r.ext&&r.ext.length?`<p class="hnote">➕ <b>Adicionadas:</b> ${esc(r.ext.join(", "))}</p>`:"");
