@@ -224,9 +224,9 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
 .rc.e{background:rgba(139,108,240,.16);border-color:rgba(139,108,240,.55)}
 .hevt{background:rgba(139,108,240,.07);border:1px solid rgba(139,108,240,.35);border-radius:12px;padding:2px 10px 4px;margin-top:8px}
 .hevt .hsec{color:#8b6cf0}.hsum .v{background:rgba(139,108,240,.14);border-color:rgba(139,108,240,.45)}
-.t.tm{background:rgba(250,204,21,.14);border:1.5px dashed #eab308}.t.tm::before{content:"🌅";opacity:.55}
-.t.tm.on{background:#eab308;border:1.5px solid #eab308;color:#1a1300;box-shadow:0 4px 12px rgba(234,179,8,.4)}.t.tm.on::before{content:"🌅";opacity:1}
-.pkl .t.ty{background:#eab308;border-color:#eab308;color:#1a1300}.pkl .t.ty::before{content:"🌅"}
+.t.tm{background:rgba(250,204,21,.14);border:1.5px dashed #eab308}.t.tm::before{content:"⭐";opacity:.55}
+.t.tm.on{background:#eab308;border:1.5px solid #eab308;color:#1a1300;box-shadow:0 4px 12px rgba(234,179,8,.4)}.t.tm.on::before{content:"⭐";opacity:1}
+.pkl .t.ty{background:#eab308;border-color:#eab308;color:#1a1300}.pkl .t.ty::before{content:"⭐"}
 .pkm{margin-bottom:8px}.pkm .btn{padding:9px 4px;font-size:13px}.pkm .btn.sel{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;border-color:transparent}.pkm[data-m=t] .btn.sel{background:#eab308;color:#1a1300}
 .rc.y{background:rgba(250,204,21,.16);border-color:rgba(234,179,8,.6)}.hsum .y{background:rgba(250,204,21,.14);border-color:rgba(234,179,8,.5)}
 .hyel{background:rgba(250,204,21,.07);border:1px solid rgba(234,179,8,.4);border-radius:12px;padding:2px 10px 4px;margin-top:8px}.hyel .hsec{color:#ca8a04}
@@ -395,7 +395,7 @@ function openEsc(){
   m.innerHTML=`<div class="pk"><h2>📌 Minhas abrangências</h2><p>Toque numa para usar na rotina. Salvas neste aparelho.</p><div class="pkl" id="escl"></div><div class="row"><button class="btn ghost" data-n>Fechar</button><button class="btn" id="bcs">➕ Criar</button></div></div>`;
   const L=m.querySelector("#escl");
   const draw=()=>{const a=getESC().sort((x,y)=>(y.l||0)-(x.l||0));
-    L.innerHTML=a.length?a.map(x=>{const all=[...x.r,...(x.t||[])],nl=all.filter(id=>id.includes(":L")).length,ns=all.length-nl,nt=(x.t||[]).length;return `<div class="cs ${cfg.custId===x.id?"sel":""}" data-id="${esc(x.id)}"><button class="csn" data-a="use"><b>${esc(x.n)}</b><small>${ns} sala${ns==1?"":"s"}${nl?" · "+nl+" lab"+(nl==1?"":"s"):""}${nt?" · 🌅 "+nt+" abrem amanhã":""}${x.j?"":" · sem luz/janelas"}${x.l?" · "+ago(x.l):""}</small></button><button data-a="ed" aria-label="Editar">✎</button><button data-a="del" aria-label="Apagar">✕</button></div>`}).join(""):"<p>Nenhuma ainda. Toque em Criar. Ex.: \"Terça-feira\" para os dias em que você fica sozinho.</p>"};
+    L.innerHTML=a.length?a.map(x=>{const all=[...x.r,...(x.t||[])],nl=all.filter(id=>id.includes(":L")).length,ns=all.length-nl,nt=(x.t||[]).length;return `<div class="cs ${cfg.custId===x.id?"sel":""}" data-id="${esc(x.id)}"><button class="csn" data-a="use"><b>${esc(x.n)}</b><small>${ns} sala${ns==1?"":"s"}${nl?" · "+nl+" lab"+(nl==1?"":"s"):""}${nt?" · ⭐ "+nt+" em destaque":""}${x.j?"":" · sem luz/janelas"}${x.l?" · "+ago(x.l):""}</small></button><button data-a="ed" aria-label="Editar">✎</button><button data-a="del" aria-label="Apagar">✕</button></div>`}).join(""):"<p>Nenhuma ainda. Toque em Criar. Ex.: \"Terça-feira\" para os dias em que você fica sozinho.</p>"};
   escRef=draw;draw();
   m.onclick=e=>{if(e.target===m||e.target.dataset.n!==undefined){m.remove();return}
     const b=e.target.closest("button");if(!b)return;if(b.id==="bcs"){pickRooms("cust");return}
@@ -434,7 +434,7 @@ function build(){
   floors=floors.filter(x=>x.items.length).sort((a,b)=>FLS.indexOf(a.f)-FLS.indexOf(b.f));
   const verb={abrir:"Abertura",fechar:"Fechamento",ambos:"Abertura e fechamento"}[cfg.acao];
   $("ttl").textContent=verb+" · "+cfg.periodo;
-  $("tags").innerHTML=[cfg.escopo==="custom"?"📌 "+(cfg.custN||"Personalizada"):ESC[cfg.escopo]||"",...(cfg.escopo==="custom"&&(cfg.tmr||[]).length?["🌅 "+cfg.tmr.length+" abrem amanhã"]:[]),...((cfg.add||[]).length?["➕ "+cfg.add.length+" extra"+(cfg.add.length>1?"s":"")]:[]),...((cfg.evt||[]).length?["🎪 "+cfg.evt.length+" abertas p/ evento"]:[]),cfg.banh==="sim"?"Com janelas de banheiro":"Sem janelas de banheiro",...(both()?["🟢 aberta · 🔴 trancada · ⚪ não aberta não conta"]:[]),"🧹 segure a sala = arrumada"].map(t=>`<span>${t}</span>`).join("");
+  $("tags").innerHTML=[cfg.escopo==="custom"?"📌 "+(cfg.custN||"Personalizada"):ESC[cfg.escopo]||"",...(cfg.escopo==="custom"&&(cfg.tmr||[]).length?["⭐ "+cfg.tmr.length+" em destaque"]:[]),...((cfg.add||[]).length?["➕ "+cfg.add.length+" extra"+(cfg.add.length>1?"s":"")]:[]),...((cfg.evt||[]).length?["🎪 "+cfg.evt.length+" abertas p/ evento"]:[]),cfg.banh==="sim"?"Com janelas de banheiro":"Sem janelas de banheiro",...(both()?["🟢 aberta · 🔴 trancada · ⚪ não aberta não conta"]:[]),"🧹 segure a sala = arrumada"].map(t=>`<span>${t}</span>`).join("");
   $("floors").innerHTML=floors.map(({f,items})=>{
     const gk=i=>i.h||i.g,gs=[...new Set(items.map(gk))];
     return `<div class="fl ${open.has(f)?"open":""}" data-f="${f}"><div class="fh"><b>${fname(f)}</b><div class="bar"><i></i></div><em></em><span class="chev">›</span></div><div class="fb">${gs.map(g=>{
@@ -471,7 +471,7 @@ function pickRooms(mode,edit){
   const m=document.createElement("div");m.className="mod";
   m.innerHTML=`<div class="pk${ev?" evt":""}">${ev?`<h2>🎪 Salas abertas para evento</h2><p>Marque o que fica aberto. Use os atalhos e depois toque nas exceções.</p><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`:`<h2>➕ Adicionar sala</h2><p>Escolha o andar e toque no que precisa entrar na rotina. Pode marcar em vários andares.</p>`}<div class="pkf"></div><div class="pkl"></div><div class="row"><button class="btn ghost" data-n>Voltar</button><button class="btn" data-y disabled>Adicionar</button></div></div>`;
   if(cu){m.querySelector("h2").textContent="📌 Abrangência personalizada";m.querySelector("p").textContent="Dê um nome e marque as salas e labs. Use os atalhos e ajuste.";
-    m.querySelector(".pkf").insertAdjacentHTML("beforebegin",`<input id="pkn" class="pkn" maxlength="30" placeholder="Nome (ex.: Sábado, Só amanhã)" value="${esc(edit?edit.n:"")}"><label class="chkr"><input type="checkbox" id="pkj" ${!edit||edit.j?"checked":""}> Incluir luz e janelas dos andares</label><div class="row pkm"><button class="btn ghost sel" data-m="c">Fechar</button><button class="btn ghost" data-m="t">🌅 Abre amanhã</button></div><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`)}
+    m.querySelector(".pkf").insertAdjacentHTML("beforebegin",`<input id="pkn" class="pkn" maxlength="30" placeholder="Nome (ex.: Sábado, Terça-feira)" value="${esc(edit?edit.n:"")}"><label class="chkr"><input type="checkbox" id="pkj" ${!edit||edit.j?"checked":""}> Incluir luz e janelas dos andares</label><div class="row pkm"><button class="btn ghost sel" data-m="c">Fechar</button><button class="btn ghost" data-m="t">⭐ Destaque</button></div><div class="row pkq"><button class="btn ghost" data-q="all">Tudo</button><button class="btn ghost" data-q="fl">Andar inteiro</button><button class="btn ghost" data-q="labs">Labs</button><button class="btn ghost" data-q="none">Limpar</button></div>`)}
   const pf=m.querySelector(".pkf"),pl=m.querySelector(".pkl"),ok=m.querySelector("[data-y]");
   const draw=()=>{
     pf.innerHTML=fls.map(f=>{const n=catalog(f).filter(i=>sel.has(i.id)||tm.has(i.id)).length;return `<button data-f="${f}" class="${f===cur?"sel":""}">${fsh(f)}${n?`<i>${n}</i>`:""}</button>`}).join("");
@@ -537,7 +537,7 @@ $("bcfg").onclick=()=>modal("Mudar configurações?","Você volta para a tela in
 $("bfin").onclick=()=>{
   const [d,t]=upd();
   const vb=cfg.acao==="abrir"?"abrir":"fechar";
-  const miss=floors.map(({f,items})=>({f,r:items.filter(i=>i.g==="Salas"&&!i.e&&(both()?done[i.id]==1:vl(i)<mx(i))).map(i=>(both()?`${i.l} (aberta)`:i.l)+(i.t?" 🌅":"")+(prep[i.id]&&!done[i.id]?" 🧹 arrumada":""))})).filter(x=>x.r.length);
+  const miss=floors.map(({f,items})=>({f,r:items.filter(i=>i.g==="Salas"&&!i.e&&(both()?done[i.id]==1:vl(i)<mx(i))).map(i=>(both()?`${i.l} (aberta)`:i.l)+(i.t?" ⭐":"")+(prep[i.id]&&!done[i.id]?" 🧹 arrumada":""))})).filter(x=>x.r.length);
   const n=miss.reduce((a,x)=>a+x.r.length,0);
   const lp=(both()&&cfg.periodo==="noite")?luzPend():[],ep=evLines(0);tone(n||lp.length||ep.length?AL:OKS);
   const msg=n?`⚠️ Faltaram <b>${n}</b> ${both()?"salas abertas sem trancar":"salas para "+vb}:<br><br>`+miss.map(x=>`<b>${fname(x.f)}</b>: ${x.r.join(", ")}`).join("<br>"):`✅ ${both()?"Todas as salas abertas foram trancadas.":"Todas as salas foram marcadas para "+vb+"."}`;
@@ -700,7 +700,7 @@ function flLines(){
   return floors.map(({f,items})=>{
     const hasR=items.some(i=>i.g==="Salas"&&!i.e&&!i.t),rs=items.filter(i=>i.g==="Salas"&&!i.e&&!i.t&&(both()?done[i.id]==2:vl(i)>=mx(i))).map(i=>i.l),lz=items.find(i=>i.g==="Luz");
     const ls=lz&&cfg.acao!=="abrir"?(done[lz.id]?" · 💡 luz apagada":" · ⚠️ luz acesa"):"";
-    return fname(f)+": "+(hasR?(rs.length?rs.join(", "):"nenhuma"):items.some(i=>i.e)?"só evento":items.some(i=>i.t)?"só amanhã":"sem salas")+ls});
+    return fname(f)+": "+(hasR?(rs.length?rs.join(", "):"nenhuma"):items.some(i=>i.e)?"só evento":items.some(i=>i.t)?"só destaque":"sem salas")+ls});
 }
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
 async function copyTxt(t){
@@ -711,7 +711,7 @@ async function copyTxt(t){
 function pLine(s){
   s=String(s);const k=s.indexOf(": ");if(k<0)return{n:s,r:[],e:"",x:[]};
   const parts=s.slice(k+2).split(" · "),r0=parts[0];
-  return{n:s.slice(0,k),r:r0==="nenhuma"||r0==="sem salas"||r0==="só evento"||r0==="só amanhã"?[]:r0.split(", "),e:r0==="nenhuma"?"nenhuma sala":r0==="sem salas"||r0==="só evento"||r0==="só amanhã"?r0:"",x:parts.slice(1)};
+  return{n:s.slice(0,k),r:r0==="nenhuma"||r0==="sem salas"||r0==="só evento"||r0==="só amanhã"||r0==="só destaque"?[]:r0.split(", "),e:r0==="nenhuma"?"nenhuma sala":r0==="sem salas"||r0==="só evento"||r0==="só amanhã"||r0==="só destaque"?r0:"",x:parts.slice(1)};
 }
 const fShort=n=>n.startsWith("-1")?"Sub":n.replace(" andar","");
 function fmtRec(r){
@@ -725,7 +725,7 @@ function fmtRec(r){
   if(r.luzp&&r.luzp.length)L.push("","*💡 Luz acesa:* "+r.luzp.join(", "));
   if(r.evp&&r.evp.length)L.push("","*🎪 Evento sem confirmar*",...r.evp.map(bl));
   if(r.evt&&r.evt.length)L.push("","*🎪 Abertas para evento*",...r.evt.map(bl));
-  if(r.tm&&r.tm.length)L.push("","*🌅 Abrem amanhã (fechadas)*",...r.tm.map(bl));
+  if(r.tm&&r.tm.length)L.push("","*⭐ Em destaque (fechadas)*",...r.tm.map(bl));
   if(r.fl&&r.fl.length)L.push("",`*Salas ${vb} por andar*`,...r.fl.map(bl));
   if(r.ext&&r.ext.length)L.push("","*➕ Adicionadas:* "+r.ext.join(", "));
   return L.join("\n");
@@ -746,11 +746,11 @@ function renderHist(a){
     const head=k!==last?`<div class="hd"><h3>${dia}</h3><span><button data-a="cd" data-k="${k}" title="Copiar o dia">📋</button><button data-a="dd" data-k="${k}" title="Excluir o dia">🗑</button></span></div>`:"";last=k;
     const lz=r.luzp&&r.luzp.length,vb=r.acao==="abrir"?"abertas":"fechadas",fl=r.fl||[];
     const nOk=fl.reduce((a,s)=>a+pLine(s).r.length,0),hasLz=fl.some(s=>/💡/.test(s));
-    const body=`<div class="hsum">${fl.length?`<span class="k"><b>${nOk}</b> ${vb}</span>`:""}<span class="${r.falt?"w":"k"}"><b>${r.falt||0}</b> pendente${r.falt==1?"":"s"}</span>${lz?`<span class="w">💡 <b>${r.luzp.length}</b> luz acesa</span>`:""}${r.tm&&r.tm.length?`<span class="y">🌅 <b>${r.tm.reduce((a,s)=>a+pLine(s).r.length,0)}</b> amanhã</span>`:""}${r.evt&&r.evt.length?`<span class="v">🎪 <b>${r.evt.reduce((a,s)=>a+pLine(s).r.length,0)}</b> evento</span>`:""}<span>⏱ <b>${r.min}</b> min</span></div>`
+    const body=`<div class="hsum">${fl.length?`<span class="k"><b>${nOk}</b> ${vb}</span>`:""}<span class="${r.falt?"w":"k"}"><b>${r.falt||0}</b> pendente${r.falt==1?"":"s"}</span>${lz?`<span class="w">💡 <b>${r.luzp.length}</b> luz acesa</span>`:""}${r.tm&&r.tm.length?`<span class="y">⭐ <b>${r.tm.reduce((a,s)=>a+pLine(s).r.length,0)}</b> em destaque</span>`:""}${r.evt&&r.evt.length?`<span class="v">🎪 <b>${r.evt.reduce((a,s)=>a+pLine(s).r.length,0)}</b> evento</span>`:""}<span>⏱ <b>${r.min}</b> min</span></div>`
       +(r.det&&r.det.length?`<div class="hpend"><div class="hsec">⚠️ Pendentes</div>${hRows(r.det,1)}</div>`:"")
       +(lz?`<p class="hnote">💡 <b>Luz acesa:</b> ${esc(r.luzp.join(", "))}</p>`:"")
       +(r.evp&&r.evp.length?`<div class="hpend"><div class="hsec">🎪 Evento sem confirmar</div>${hRows(r.evp,1)}</div>`:"")
-      +(r.tm&&r.tm.length?`<div class="hyel"><div class="hsec">🌅 Abrem amanhã (fechadas)</div>${hRows(r.tm,3)}</div>`:"")
+      +(r.tm&&r.tm.length?`<div class="hyel"><div class="hsec">⭐ Em destaque (fechadas)</div>${hRows(r.tm,3)}</div>`:"")
       +(r.evt&&r.evt.length?`<div class="hevt"><div class="hsec">🎪 Abertas para evento</div>${hRows(r.evt,2)}</div>`:"")
       +(fl.length?`<div class="hsec"><span>Salas ${vb} por andar</span>${hasLz?"<small>💡 = luz apagada</small>":""}</div>${hRows(fl,0)}`:"")
       +(r.ext&&r.ext.length?`<p class="hnote">➕ <b>Adicionadas:</b> ${esc(r.ext.join(", "))}</p>`:"");
