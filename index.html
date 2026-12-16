@@ -124,6 +124,7 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
 .top.min>*:not(.mini){display:none}
 .top.min .mini{display:block}
 .opts:has(.opt:nth-child(3)){grid-template-columns:repeat(3,1fr)}
+.opts:has(.opt:nth-child(4)){grid-template-columns:1fr 1fr}.opts:has(.opt:nth-child(4)) .opt{font-size:14px;padding:16px 8px}
 .opts:has(.opt:nth-child(3)) .opt{font-size:13px;padding:14px 4px}
 .t.lock{background:#e5484d;border-color:#e5484d;color:#fff;animation:pop .3s;box-shadow:0 4px 12px rgba(229,72,77,.4)}
 .t.lock::before{content:"🔒"}
@@ -259,7 +260,6 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
   <div id="resume"></div>
   <div id="cfg"></div>
   <button class="btn full" id="start" disabled>Iniciar checklist</button>
-  <button class="btn ghost full" id="besc">📌 Minhas abrangências</button>
   <button class="btn ghost full" id="bhist">📜 Histórico de rotinas</button>
 </section>
 
@@ -329,7 +329,7 @@ body{background:radial-gradient(circle at 0 0,rgba(0,165,229,.14),transparent 45
 const GROUPS=[
  {k:"acao",t:"O que vai fazer?",o:[["abrir","Abrir salas","🔓"],["fechar","Fechar salas","🔒"],["ambos","Abrir e fechar","🔁"]]},
  {k:"periodo",t:"Período",o:[["manhã","Manhã","🌅"],["noite","Noite","🌙"]]},
- {k:"escopo",t:"Abrangência",o:[["todo","Prédio todo","🏢"],["completo","Prédio todo + labs","🏫"],["baixo","6º andar para baixo","⬇️"]]},
+ {k:"escopo",t:"Abrangência",o:[["todo","Prédio todo","🏢"],["completo","Prédio todo + labs","🏫"],["baixo","6º andar para baixo","⬇️"],["custom","Personalizada","📌"]]},
  {k:"banh",t:"Janelas dos banheiros",o:[["sim","Contabilizar","🪟"],["nao","Não contabilizar","🚫"]]}
 ];
 const ROOMS={"-1":["S02","Webclass"],2:[202,204,205],3:[301,302,303,304,305,307,308,309,310],4:[401,402,403,404,405,407,409,410],5:[501,502,503,504,505,507,509,510],6:[601,602,603,604,605,607,608,609,610],7:[701,702,703,704,705,707,709,710],8:[802,804,805,807,808],9:[902,904,907,910],10:[1007,1010]};
@@ -373,10 +373,9 @@ function confetti(el,n){
   try{navigator.vibrate(25)}catch(e){}
 }
 function buildCfg(){
-  $("cfg").innerHTML=GROUPS.map(g=>`<div class="grp"><h3>${g.t}</h3><div class="opts">${g.o.map(o=>`<button class="opt ${cfg[g.k]===o[0]?"sel":""}" data-k="${g.k}" data-v="${o[0]}"><span class="ic">${o[2]}</span>${o[1]}</button>`).join("")}</div></div>`).join("");
-  $("cfg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));if(b.dataset.k==="escopo"){cfg.custId=null;cfg.cust=null;cfg.tmr=null;renderEsc()}$("start").disabled=!GROUPS.every(g=>cfg[g.k]);try{navigator.vibrate(8)}catch(e){}});
+  $("cfg").innerHTML=GROUPS.map(g=>`<div class="grp"><h3>${g.t}</h3><div class="opts">${g.o.map(o=>`<button class="opt ${cfg[g.k]===o[0]?"sel":""}" data-k="${g.k}" data-v="${o[0]}"><span class="ic">${o[2]}</span>${o[0]==="custom"&&cfg.escopo==="custom"?esc(cfg.custN||o[1]):o[1]}</button>`).join("")}</div></div>`).join("");
+  $("cfg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(b.dataset.v==="custom"){openEsc();return}cfg[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));if(b.dataset.k==="escopo"){cfg.custId=null;cfg.cust=null;cfg.tmr=null}$("start").disabled=!GROUPS.every(g=>cfg[g.k]);try{navigator.vibrate(8)}catch(e){}});
   $("start").disabled=!GROUPS.every(g=>cfg[g.k]);
-  renderEsc();
   const ad=cfg.add||[],ex=document.createElement("div");ex.className="grp";
   ex.innerHTML=`<h3>Salas extras (opcional)</h3><p>Pediram para fechar algum lab ou sala fora da rotina? Inclua aqui.</p><div class="chips">${ad.map(id=>{const {f,i}=findItem(id);return i?`<span class="chip">${esc(i.l)} <small>${fsh(f)}</small><button data-rm="${esc(id)}" aria-label="Remover">✕</button></span>`:""}).join("")}</div><button class="addb" id="badd">➕ Adicionar sala</button>`;
   $("cfg").appendChild(ex);
@@ -390,10 +389,6 @@ function buildCfg(){
 
 function useEsc(s){cfg.escopo="custom";cfg.custId=s.id;cfg.custN=s.n;cfg.cust=[...s.r,...(s.t||[])];cfg.tmr=s.t||[];cfg.cj=s.j?1:0;buildCfg()}
 function ago(t){if(!t)return"";const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?"usada hoje":d==1?"usada ontem":"usada em "+new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}
-function renderEsc(){
-  const b=$("besc"),n=getESC().length,on=cfg.escopo==="custom";
-  b.className="btn full"+(on?"":" ghost");b.innerHTML=on?`📌 ${esc(cfg.custN||"Personalizada")} ✓`:`📌 Minhas abrangências${n?" ("+n+")":""}`;
-}
 let escM=null,escRef=null;
 function openEsc(){
   const m=document.createElement("div");m.className="mod";escM=m;
@@ -689,7 +684,7 @@ async function openHist(){
   if(COL){try{const q=await COL.get();q.docs.forEach(d=>{if(d.id[0]==="h"){const r=d.data();if(r&&r.ts&&(r.u===ACC.id||(!r.u&&ACC.legacy))&&!a.some(x=>x.ts===r.ts))a.push(r)}})}catch(e){}}
   a.sort((x,y)=>y.ts-x.ts);HIST=a.slice(0,60);renderHist(HIST);
 }
-$("besc").onclick=openEsc;$("bhist").onclick=openHist;$("hback").onclick=()=>{buildCfg();show("home")};
+$("bhist").onclick=openHist;$("hback").onclick=()=>{buildCfg();show("home")};
 const HK=()=>"salasav_h_"+(ACC?ACC.id:"x"),NM={abrir:"Abertura",fechar:"Fechamento",ambos:"Abertura e fechamento"};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const MEM={};
